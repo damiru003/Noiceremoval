@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Denoising Application</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4a6cf7;
+            --primary-dark: #3151e2;
+            --secondary-color: #6c757d;
+            --light-color: #f8f9fa;
+            --dark-color: #343a40;
+            --success-color: #28a745;
+            --error-color: #dc3545;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7ff;
+            color: var(--dark-color);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px 0;
+            background-color: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        p.subtitle {
+            color: var(--secondary-color);
+            font-size: 1.1rem;
+        }
+
+        .app-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .upload-section {
+            flex: 1;
+            min-width: 300px;
+            background-color: white;
+            padding: 25px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+        }
+
+        .results-section {
+            flex: 2;
+            min-width: 300px;
+            background-color: white;
+            padding: 25px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+        }
+
+        h2 {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .upload-area {
+            border: 2px dashed #ccc;
+            border-radius: var(--border-radius);
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            transition: var(--transition);
+            cursor: pointer;
+            position: relative;
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary-color);
+        }
+
+        .upload-area.active {
+            border-color: var(--primary-color);
+            background-color: rgba(74, 108, 247, 0.05);
+        }
+
+        .upload-area i {
+            font-size: 3rem;
+            color: var(--secondary-color);
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .upload-area p {
+            margin-bottom: 10px;
+            color: var(--secondary-color);
+        }
+
+        .upload-area input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .preview-container {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: var(--border-radius);
+            display: block;
+            margin: 0 auto 15px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark-color);
+        }
+
+        .range-container {
+            display: flex;
+            align-items: center;
+        }
+
+        input[type="range"] {
+            width: 80%;
+            margin-right: 10px;
+        }
+
+        .noise-value {
+            min-width: 40px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: var(--transition);
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        button:hover {
+            background-color: var(--primary-dark);
+        }
+
+        button:disabled {
+            background-color: var(--secondary-color);
+            cursor: not-allowed;
+        }
+
+        button i {
+            margin-right: 8px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .result-tabs {
+            display: flex;
+            border-bottom: 2px solid #eee;
+            margin-bottom: 20px;
+            overflow-x: auto; /* For mobile responsiveness */
+        }
+
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            font-weight: 600;
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+
+        .tab.active {
+            border-bottom: 3px solid var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .result-image {
+            max-width: 100%;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            margin-bottom: 20px;
+        }
+
+        /* Updated comparison view styling */
+        .comparison-view {
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .comparison-container {
+            position: relative;
+            width: 100%;
+            padding-bottom: 10px;
+        }
+
+        .comparison-image {
+            width: 100%;
+            height: auto;
+            object-fit: contain;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+        }
+
+        .comparison-details {
+            margin-top: 15px;
+            background-color: rgba(74, 108, 247, 0.05);
+            padding: 15px;
+            border-radius: var(--border-radius);
+            text-align: left;
+            border: 1px solid #e3e8ff;
+        }
+
+        .comparison-details h3 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+        }
+
+        /* Side by side view styling */
+        .side-by-side {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .image-card {
+            flex: 1;
+            min-width: 250px;
+            text-align: center;
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 15px;
+            box-shadow: var(--box-shadow);
+            margin-bottom: 15px;
+        }
+
+        .image-card img {
+            max-width: 100%;
+            border-radius: var(--border-radius);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+        }
+
+        .image-card h3 {
+            margin: 15px 0;
+            color: var(--dark-color);
+            font-size: 1.1rem;
+        }
+
+        .metrics {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: var(--border-radius);
+            margin-top: 20px;
+        }
+
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 15px;
+            border-bottom: 1px solid #eee;
+            align-items: center;
+        }
+
+        .metric:last-child {
+            border-bottom: none;
+        }
+
+        .metric-name {
+            font-weight: 600;
+        }
+
+        .metric-value {
+            color: var(--primary-color);
+            font-weight: 600;
+            font-size: 1.05rem;
+        }
+
+        .alert {
+            padding: 12px 15px;
+            border-radius: var(--border-radius);
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert-error {
+            background-color: #ffecef;
+            border: 1px solid #f5c6cb;
+            color: var(--error-color);
+        }
+
+        .alert-success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: var(--success-color);
+        }
+
+        .download-btn {
+            background-color: var(--success-color);
+            margin-top: 15px;
+            display: inline-flex;
+            width: auto;
+        }
+
+        .download-btn:hover {
+            background-color: #218838;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px 0;
+            margin-top: 40px;
+            color: var(--secondary-color);
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .app-container {
+                flex-direction: column;
+            }
+            
+            .upload-section, .results-section {
+                width: 100%;
+            }
+            
+            .side-by-side {
+                flex-direction: column;
+            }
+            
+            .result-tabs {
+                padding-bottom: 5px;
+            }
+            
+            .tab {
+                padding: 8px 15px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Image Denoising System</h1>
+            <p class="subtitle">Upload an image and remove noise using AI</p>
+        </header>
+
+        <div class="app-container">
+            <section class="upload-section">
+                <h2>Upload Image</h2>
+                
+                <div id="alertBox" class="alert"></div>
+
+                <div id="uploadArea" class="upload-area">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <p>Drag & drop an image here or click to browse</p>
+                    <p class="small">Supported formats: JPG, JPEG, PNG</p>
+                    <input type="file" id="imageInput" accept=".jpg, .jpeg, .png">
+                </div>
+
+                <div id="previewContainer" class="preview-container">
+                    <img id="previewImage" class="preview-image" src="" alt="Preview">
+                </div>
+
+                <div class="form-group">
+                    <label for="noiseLevel">Noise Level:</label>
+                    <div class="range-container">
+                        <input type="range" id="noiseLevel" min="0.05" max="0.5" step="0.05" value="0.2">
+                        <span id="noiseValue" class="noise-value">0.20</span>
+                    </div>
+                </div>
+
+                <button id="processBtn" disabled>
+                    <i class="fas fa-magic"></i> Process Image
+                </button>
+            </section>
+
+            <section class="results-section">
+                <h2>Results</h2>
+                
+                <div id="resultsPlaceholder">
+                    <p style="text-align: center; color: var(--secondary-color); padding: 50px 0;">
+                        <i class="fas fa-image" style="font-size: 3rem; display: block; margin-bottom: 15px;"></i>
+                        Upload and process an image to see results here
+                    </p>
+                </div>
+
+                <div id="resultsContent" style="display: none;">
+                    <div class="result-tabs">
+                        <div class="tab active" data-tab="comparison">Comparison</div>
+                        <div class="tab" data-tab="sideBySide">Side by Side</div>
+                        <div class="tab" data-tab="original">Original</div>
+                        <div class="tab" data-tab="denoised">Denoised</div>
+                    </div>
+                    
+                    <!-- Updated comparison tab with better layout -->
+                    <div id="comparisonTab" class="tab-content active">
+                        <div class="comparison-view">
+                            <div class="comparison-container">
+                                <img id="comparisonImage" class="comparison-image" src="" alt="Comparison">
+                            </div>
+                            
+                            <div class="comparison-details">
+                                <h3>Image Quality Metrics</h3>
+                                <div class="metric">
+                                    <span class="metric-name">PSNR (Peak Signal-to-Noise Ratio):</span>
+                                    <span id="comparisonPsnrValue" class="metric-value">-</span>
+                                </div>
+                            </div>
+                            
+                            <button id="downloadComparison" class="download-btn">
+                                <i class="fas fa-download"></i> Download Comparison
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Side by side view with clearer labeling -->
+                    <div id="sideBySideTab" class="tab-content">
+                        <div class="side-by-side">
+                            <div class="image-card">
+                                <img id="noisyImage" src="" alt="Noisy Image">
+                                <h3>Noisy Image</h3>
+                            </div>
+                            <div class="image-card">
+                                <img id="denoisedImageSingle" src="" alt="Denoised Image">
+                                <h3>Denoised Image (PSNR: <span id="sideBySidePsnrValue">-</span>)</h3>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="originalTab" class="tab-content">
+                        <img id="originalImage" class="result-image" src="" alt="Original Image">
+                        <button id="downloadOriginal" class="download-btn">
+                            <i class="fas fa-download"></i> Download Original
+                        </button>
+                    </div>
+                    
+                    <div id="denoisedTab" class="tab-content">
+                        <img id="denoisedImage" class="result-image" src="" alt="Denoised Image">
+                        <div class="metrics">
+                            <div class="metric">
+                                <span class="metric-name">PSNR (Peak Signal-to-Noise Ratio):</span>
+                                <span id="psnrValue" class="metric-value">-</span>
+                            </div>
+                        </div>
+                        <button id="downloadDenoised" class="download-btn">
+                            <i class="fas fa-download"></i> Download Denoised
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <footer>
+            <p>© 2025 Image Denoising Tool | Powered by TensorFlow</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Elements
+            const uploadArea = document.getElementById('uploadArea');
+            const imageInput = document.getElementById('imageInput');
+            const previewContainer = document.getElementById('previewContainer');
+            const previewImage = document.getElementById('previewImage');
+            const noiseLevel = document.getElementById('noiseLevel');
+            const noiseValue = document.getElementById('noiseValue');
+            const processBtn = document.getElementById('processBtn');
+            const alertBox = document.getElementById('alertBox');
+            const resultsPlaceholder = document.getElementById('resultsPlaceholder');
+            const resultsContent = document.getElementById('resultsContent');
+            
+            // Result images
+            const comparisonImage = document.getElementById('comparisonImage');
+            const originalImage = document.getElementById('originalImage');
+            const noisyImage = document.getElementById('noisyImage');
+            const denoisedImage = document.getElementById('denoisedImage');
+            const denoisedImageSingle = document.getElementById('denoisedImageSingle');
+            
+            // Metrics
+            const psnrValue = document.getElementById('psnrValue');
+            const comparisonPsnrValue = document.getElementById('comparisonPsnrValue');
+            const sideBySidePsnrValue = document.getElementById('sideBySidePsnrValue');
+            
+            // Download buttons
+            const downloadComparison = document.getElementById('downloadComparison');
+            const downloadOriginal = document.getElementById('downloadOriginal');
+            const downloadDenoised = document.getElementById('downloadDenoised');
+            
+            // Tabs
+            const tabs = document.querySelectorAll('.tab');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            // Event Listeners
+            uploadArea.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                uploadArea.classList.add('active');
+            });
+            
+            uploadArea.addEventListener('dragleave', function() {
+                uploadArea.classList.remove('active');
+            });
+            
+            uploadArea.addEventListener('drop', function(e) {
+                e.preventDefault();
+                uploadArea.classList.remove('active');
+                
+                if (e.dataTransfer.files.length) {
+                    imageInput.files = e.dataTransfer.files;
+                    handleFileSelect();
+                }
+            });
+            
+            imageInput.addEventListener('change', handleFileSelect);
+            
+            noiseLevel.addEventListener('input', function() {
+                noiseValue.textContent = this.value;
+            });
+            
+            processBtn.addEventListener('click', processImage);
+            
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    // Remove active class from all tabs
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tabContents.forEach(c => c.classList.remove('active'));
+                    
+                    // Add active class to clicked tab
+                    this.classList.add('active');
+                    
+                    // Show corresponding content
+                    const tabId = this.getAttribute('data-tab') + 'Tab';
+                    document.getElementById(tabId).classList.add('active');
+                });
+            });
+            
+            // Functions
+            function handleFileSelect() {
+                const file = imageInput.files[0];
+                
+                if (file) {
+                    // Validate file type
+                    const validTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+                    if (!validTypes.includes(file.type)) {
+                        showAlert('Please select a valid image file (JPG, JPEG, PNG)', 'error');
+                        return;
+                    }
+                    
+                    // Display preview
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        previewImage.src = e.target.result;
+                        previewContainer.style.display = 'block';
+                        processBtn.disabled = false;
+                    };
+                    reader.readAsDataURL(file);
+                    
+                    // Hide any previous alerts
+                    alertBox.style.display = 'none';
+                }
+            }
+            
+            function processImage() {
+                const file = imageInput.files[0];
+                if (!file) {
+                    showAlert('Please select an image first', 'error');
+                    return;
+                }
+                
+                // Show loading state
+                processBtn.disabled = true;
+                processBtn.innerHTML = '<span class="loading"></span> Processing...';
+                
+                // Create form data
+                const formData = new FormData();
+                formData.append('image', file);
+                formData.append('noise_factor', noiseLevel.value);
+                
+                // Send request
+                fetch('/process', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Update UI with results
+                        updateResults(data);
+                        showAlert('Image successfully processed!', 'success');
+                    } else {
+                        showAlert(data.message || 'Error processing image', 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showAlert('An error occurred while processing the image', 'error');
+                })
+                .finally(() => {
+                    // Reset button state
+                    processBtn.disabled = false;
+                    processBtn.innerHTML = '<i class="fas fa-magic"></i> Process Image';
+                });
+            }
+            
+            function updateResults(data) {
+                // Update images
+                comparisonImage.src = data.comparison;
+                originalImage.src = data.original;
+                noisyImage.src = data.noisy;
+                denoisedImage.src = data.denoised;
+                denoisedImageSingle.src = data.denoised;
+                
+                // Make sure image loads completely for proper display
+                comparisonImage.onload = function() {
+                    // Adjust container if needed for proper display
+                    this.parentElement.style.maxHeight = 'none';
+                };
+                
+                // Update all PSNR values across different tabs
+                const psnrDisplay = data.psnr.toFixed(2) + ' dB';
+                psnrValue.textContent = psnrDisplay;
+                comparisonPsnrValue.textContent = psnrDisplay;
+                sideBySidePsnrValue.textContent = psnrDisplay;
+                
+                // Set download links
+                downloadComparison.onclick = () => downloadImage(data.comparison, 'comparison');
+                downloadOriginal.onclick = () => downloadImage(data.original, 'original');
+                downloadDenoised.onclick = () => downloadImage(data.denoised, 'denoised');
+                
+                // Show results section
+                resultsPlaceholder.style.display = 'none';
+                resultsContent.style.display = 'block';
+            }
+            
+            function showAlert(message, type) {
+                alertBox.textContent = message;
+                alertBox.className = 'alert alert-' + type;
+                alertBox.style.display = 'block';
+                
+                // Auto hide after 5 seconds
+                setTimeout(() => {
+                    alertBox.style.display = 'none';
+                }, 5000);
+            }
+            
+            function downloadImage(url, prefix) {
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = prefix + '_' + new Date().getTime() + '.jpg';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        });
+    </script>
+</body>
+</html>
